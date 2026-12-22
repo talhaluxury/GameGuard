@@ -35,3 +35,10 @@ Every build is signed with app/gameguard.p12 (in the repository), so updates ins
 Commands arrive only while Accessibility is on and the phone is online. Android or the phone maker may delay them.
 A restart or Accessibility restart ends a temporary unlock. "Block now" switches the local schedule off.
 Block/unblock apply to the whole list saved on the protected phone. NOT TESTED.
+
+## V4
+Republish firestore.rules. Update BOTH phones. One remote schedule (overnight supported). BLOCK ALL overrides the schedule until UNBLOCK ALL or a new schedule. A restart ends a temporary unlock. None of the V4 test list has been run.
+
+## Uninstall protection (optional, Status tab)
+Turns on Android Device Admin: uninstalling then needs "Settings > Security > Device admin apps > Game Guard > Deactivate" first.
+This is friction, not a guarantee: deactivating needs no PIN of ours, only confirmation in system Settings. A determined user can still remove it.

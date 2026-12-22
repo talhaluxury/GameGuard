@@ -8,7 +8,7 @@ if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google
 android {
     namespace = "com.gameguard"
     compileSdk = 35
-    defaultConfig { applicationId = "com.gameguard"; minSdk = 26; targetSdk = 35; versionCode = 4; versionName = "3.0" }
+    defaultConfig { applicationId = "com.gameguard"; minSdk = 26; targetSdk = 35; versionCode = 6; versionName = "4.1" }
     signingConfigs {
         getByName("debug") {
             storeFile = file("gameguard.p12")

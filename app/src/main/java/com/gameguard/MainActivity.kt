@@ -180,7 +180,7 @@ fun Home(model: AppsModel, serviceOn: Boolean) {
                         TextButton({ context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) { Text("Accessibility settings") }
                         Toggle("Blocking enabled", p.getBoolean("enabled", false)) { p.edit().putBoolean("enabled", it).apply() }
                         Toggle("Auto block new games", p.getBoolean("auto", false)) { p.edit().putBoolean("auto", it).apply() }
-                        Toggle("Use schedule", p.getBoolean("schedule", false)) { p.edit().putBoolean("schedule", it).apply() }
+                        Toggle("Use schedule", p.getBoolean("schedule", false)) { p.edit().putBoolean("schedule", it).putBoolean("force", false).apply() }
                         if (p.getBoolean("schedule", false)) {
                             Row {
                                 TextButton({ time("start", 1260) }) { Text("Start ${clock(p.getInt("start", 1260))}") }

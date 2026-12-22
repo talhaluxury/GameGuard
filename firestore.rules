@@ -2,9 +2,9 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /codes/{code} {
-      allow get: if request.auth != null && resource.data.expires > request.time;
+      allow get: if request.auth != null && resource.data.created + duration.value(10, 'm') > request.time;
       allow create: if request.auth != null && request.resource.data.owner == request.auth.uid
-        && request.resource.data.expires < request.time + duration.value(15, 'm');
+        && request.resource.data.created == request.time;
     }
     match /devices/{pid} {
       allow read: if request.auth != null && (request.auth.uid == pid || resource.data.guardian == request.auth.uid);
@@ -12,7 +12,7 @@ service cloud.firestore {
       match /requests/{gid} {
         allow create, update: if request.auth != null && request.auth.uid == gid
           && get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.owner == pid
-          && get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.expires > request.time;
+          && get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.created + duration.value(10, 'm') > request.time;
         allow read, delete: if request.auth != null && request.auth.uid == pid;
       }
       match /commands/{id} {
@@ -21,8 +21,8 @@ service cloud.firestore {
         }
         allow read: if isGuardian() || (request.auth != null && request.auth.uid == pid);
         allow create: if isGuardian()
-          && request.resource.data.keys().hasOnly(['type', 'minutes', 'status', 'at'])
-          && request.resource.data.type in ['block', 'unblock', 'unlock']
+          && request.resource.data.keys().hasOnly(['type', 'minutes', 'status', 'at', 'start', 'end', 'days'])
+          && request.resource.data.type in ['block', 'unblock', 'unlock', 'schedule']
           && request.resource.data.minutes is int && request.resource.data.minutes >= 0 && request.resource.data.minutes <= 240
           && request.resource.data.status == 'Pending' && request.resource.data.at == request.time;
         allow update: if request.auth != null && request.auth.uid == pid

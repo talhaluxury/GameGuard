@@ -15,9 +15,9 @@ object Remote {
     fun db() = FirebaseFirestore.getInstance()
     fun device(id: String) = db().collection("devices").document(id)
 
-    fun signIn(then: (String) -> Unit) {
+    fun signIn(fail: (String) -> Unit, then: (String) -> Unit) {
         val auth = FirebaseAuth.getInstance()
-        auth.currentUser?.let { then(it.uid) } ?: run { auth.signInAnonymously().addOnSuccessListener { then(it.user!!.uid) } }
+        auth.currentUser?.let { then(it.uid) } ?: run { auth.signInAnonymously().addOnSuccessListener { then(it.user!!.uid) }.addOnFailureListener { fail(it.message ?: "Sign-in failed") } }
     }
 
     fun publish(c: Context, id: String, serverNow: Long? = null) {
@@ -29,7 +29,15 @@ object Remote {
                 "%02d:%02d-%02d:%02d".format(p.getInt("start", 1260) / 60, p.getInt("start", 1260) % 60, p.getInt("end", 420) / 60, p.getInt("end", 420) % 60)
             else "Always"
         )
-        if (serverNow != null) data["unlockUntil"] = if (left > 0) serverNow + left else 0L
+        if (left <= 0) data["unlockUntil"] = 0L else if (serverNow != null) data["unlockUntil"] = serverNow + left
+        data["games"] = p.blocked().mapNotNull {
+            runCatching { c.packageManager.getApplicationLabel(c.packageManager.getApplicationInfo(it, 0)).toString() }.getOrNull()
+        }.sorted()
+        data["force"] = p.getBoolean("force", false)
+        data["scheduleOn"] = p.getBoolean("schedule", false)
+        data["start"] = p.getInt("start", 1260)
+        data["end"] = p.getInt("end", 420)
+        data["days"] = p.getStringSet("days", (1..7).map { "$it" }.toSet())!!.toList()
         device(id).set(data, SetOptions.merge())
     }
 
@@ -38,7 +46,7 @@ object Remote {
         if (!ready(c) || c.prefs().getString("role", null) != "protected") return {}
         val id = FirebaseAuth.getInstance().currentUser?.uid ?: return {}
         publish(c, id)
-        val reg = device(id).collection("commands").whereEqualTo("status", "Pending").addSnapshotListener { snap, _ ->
+        val reg = device(id).collection("commands").whereEqualTo("status", "Pending").addSnapshotListener(MetadataChanges.INCLUDE) { snap, _ ->
             if (snap == null || snap.isEmpty || snap.metadata.isFromCache) return@addSnapshotListener
             // Ask the server for its own time, so a changed phone clock cannot stretch an unlock.
             device(id).set(mapOf("seen" to FieldValue.serverTimestamp()), SetOptions.merge()).addOnSuccessListener {
@@ -56,11 +64,23 @@ object Remote {
     private fun apply(c: Context, cmd: DocumentSnapshot, now: Long) {
         val at = cmd.getTimestamp("at")?.toDate()?.time ?: return
         val minutes = cmd.getLong("minutes") ?: 0
+        val done = c.prefs().getStringSet("done", emptySet())!!
+        if (cmd.id in done) { cmd.reference.update("status", "Applied"); return }
         val e = c.prefs().edit()
         var ok = true
         val message = when (cmd.getString("type")) {
-            "block" -> { e.putBoolean("enabled", true).putBoolean("schedule", false).remove("unlockEnd"); "Blocking turned on" }
-            "unblock" -> { e.putBoolean("enabled", false).remove("unlockEnd"); "Blocking turned off" }
+            "block" -> { e.putBoolean("enabled", true).putBoolean("force", true).remove("unlockEnd"); "All selected games blocked" }
+            "unblock" -> { e.putBoolean("enabled", false).putBoolean("force", false).remove("unlockEnd"); "All selected games unblocked" }
+            "schedule" -> {
+                val start = cmd.getLong("start")?.toInt()
+                val end = cmd.getLong("end")?.toInt()
+                val days = (cmd.get("days") as? List<*>)?.filterIsInstance<String>()?.toSet()
+                if (start != null && end != null && start in 0..1439 && end in 0..1439 && !days.isNullOrEmpty()) {
+                    e.putBoolean("schedule", true).putBoolean("enabled", true).putBoolean("force", false)
+                        .putInt("start", start).putInt("end", end).putStringSet("days", days)
+                } else ok = false
+                "Blocking schedule changed"
+            }
             "unlock" -> {
                 val left = at + minutes * 60000 - now
                 if (left > 0) e.putLong("unlockEnd", SystemClock.elapsedRealtime() + left) else ok = false
@@ -68,6 +88,7 @@ object Remote {
             }
             else -> { ok = false; "" }
         }
+        if (ok) e.putStringSet("done", done + cmd.id)
         e.commit()
         cmd.reference.update("status", if (ok) "Applied" else "Failed")
         if (ok) tell(c, "$message by your guardian")

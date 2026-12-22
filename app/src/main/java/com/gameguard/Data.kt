@@ -32,7 +32,7 @@ fun ApplicationInfo.isGame() = category == ApplicationInfo.CATEGORY_GAME || flag
 fun SharedPreferences.activeNow(): Boolean {
     if (!getBoolean("enabled", false)) return false
     if (getLong("unlockEnd", 0) > android.os.SystemClock.elapsedRealtime()) return false
-    if (!getBoolean("schedule", false)) return true
+    if (getBoolean("force", false) || !getBoolean("schedule", false)) return true
     val c = Calendar.getInstance()
     val now = c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE)
     val today = c.get(Calendar.DAY_OF_WEEK)
