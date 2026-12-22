@@ -15,9 +15,23 @@ Android 13+ sideloaded apps: if the switch is greyed out, open App info > menu >
 - There is no PIN recovery.
 
 ## Not included
-Room/DataStore (SharedPreferences is used). New-app approval appears inside the app, with no notification.
-After a reboot Android restarts the accessibility service itself, so there is no boot receiver.
+DataStore. Blocked apps are stored in Room. New-app approval appears inside the app, with no notification.
+After a reboot Android restarts the accessibility service itself, and a boot receiver restores the saved block list.
+An ordinary app cannot prevent its own uninstall or force-stop. Uninstalling it or clearing its data erases all records.
+V2 tests are NOT RUN: block, uninstall, reinstall, reboot, check other apps still open.
 
 ## Tests (NOT RUN yet)
 1 Install. 2 Enable Accessibility. 3 Games listed. 4 Select Subway Surfers. 5 Block. 6 Open it.
 7 Block screen appears. 8 WhatsApp works. 9 Reboot, still blocked. 10 Disable, game opens.
+
+## Signing
+Every build is signed with app/gameguard.p12 (in the repository), so updates install over each other.
+
+## Remote control (V3)
+1. console.firebase.google.com: create a project, add an Android app with package com.gameguard.
+2. Put google-services.json in app/.
+3. Authentication: enable Anonymous. Firestore: create a database, paste firestore.rules in Rules, Publish.
+4. Same APK on both phones; choose the role in the Remote tab. Both need a PIN.
+Commands arrive only while Accessibility is on and the phone is online. Android or the phone maker may delay them.
+A restart or Accessibility restart ends a temporary unlock. "Block now" switches the local schedule off.
+Block/unblock apply to the whole list saved on the protected phone. NOT TESTED.

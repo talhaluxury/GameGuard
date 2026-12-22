@@ -76,11 +76,13 @@ class MainActivity : ComponentActivity() {
                                     when (page) {
                                         0 -> Home(model, serviceOn)
                                         1 -> Usage(model.apps)
-                                        else -> Setup(serviceOn) { prefs().edit().remove("pin").apply(); unlocked = false }
+                                        2 -> Setup(serviceOn) { prefs().edit().remove("pin").apply(); unlocked = false }
+                                        3 -> Status(serviceOn)
+                                        else -> RemoteScreen()
                                     }
                                 }
                                 TabRow(page) {
-                                    listOf("Apps", "Usage", "Setup").forEachIndexed { i, t -> Tab(page == i, { page = i }, text = { Text(t) }) }
+                                    listOf("Apps", "Usage", "Setup", "Status", "Remote").forEachIndexed { i, t -> Tab(page == i, { page = i }, text = { Text(t) }) }
                                 }
                             }
                         }

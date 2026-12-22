@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /codes/{code} {
+      allow get: if request.auth != null && resource.data.expires > request.time;
+      allow create: if request.auth != null && request.resource.data.owner == request.auth.uid
+        && request.resource.data.expires < request.time + duration.value(15, 'm');
+    }
+    match /devices/{pid} {
+      allow read: if request.auth != null && (request.auth.uid == pid || resource.data.guardian == request.auth.uid);
+      allow write: if request.auth != null && request.auth.uid == pid;
+      match /requests/{gid} {
+        allow create, update: if request.auth != null && request.auth.uid == gid
+          && get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.owner == pid
+          && get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.expires > request.time;
+        allow read, delete: if request.auth != null && request.auth.uid == pid;
+      }
+      match /commands/{id} {
+        function isGuardian() {
+          return request.auth != null && get(/databases/$(database)/documents/devices/$(pid)).data.guardian == request.auth.uid;
+        }
+        allow read: if isGuardian() || (request.auth != null && request.auth.uid == pid);
+        allow create: if isGuardian()
+          && request.resource.data.keys().hasOnly(['type', 'minutes', 'status', 'at'])
+          && request.resource.data.type in ['block', 'unblock', 'unlock']
+          && request.resource.data.minutes is int && request.resource.data.minutes >= 0 && request.resource.data.minutes <= 240
+          && request.resource.data.status == 'Pending' && request.resource.data.at == request.time;
+        allow update: if request.auth != null && request.auth.uid == pid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      }
+    }
+  }
+}

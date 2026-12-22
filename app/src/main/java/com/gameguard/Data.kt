@@ -31,6 +31,7 @@ fun ApplicationInfo.isGame() = category == ApplicationInfo.CATEGORY_GAME || flag
 /** Overnight windows belong to the day on which they start. */
 fun SharedPreferences.activeNow(): Boolean {
     if (!getBoolean("enabled", false)) return false
+    if (getLong("unlockEnd", 0) > android.os.SystemClock.elapsedRealtime()) return false
     if (!getBoolean("schedule", false)) return true
     val c = Calendar.getInstance()
     val now = c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE)

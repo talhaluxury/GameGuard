@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1063763303136",
+    "project_id": "gameguard-talha",
+    "storage_bucket": "gameguard-talha.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1063763303136:android:591b211a428fa01d3b8e85",
+        "android_client_info": {
+          "package_name": "com.gameguard"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAxiUfeGqKJj9pqKI5zxyiW2VW0XFcnTgw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

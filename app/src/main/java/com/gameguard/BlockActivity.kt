@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
 
 class BlockActivity : ComponentActivity() {
@@ -29,13 +30,9 @@ class BlockActivity : ComponentActivity() {
                     Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFE3EDFF), Color.White, Color(0xFFF1E8FF)))).padding(32.dp),
                     Arrangement.Center, Alignment.CenterHorizontally
                 ) {
-                    Text("🛡️ Game Guard", style = MaterialTheme.typography.titleLarge)
-                    Text("🔒", fontSize = 80.sp, modifier = Modifier.padding(24.dp))
-                    Text("This Game Is Blocked", style = MaterialTheme.typography.headlineMedium)
-                    Text("Stay Focused on Your Goals")
-                    Text(if (prefs().getBoolean("schedule", false)) "Blocked by your schedule" else "Blocked until you unblock it",
-                        color = MaterialTheme.colorScheme.secondary, modifier = Modifier.padding(16.dp))
-                    Button(onClick = ::home) { Text("Return to Home") }
+                    Text("This app is currently unavailable.", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+                    Text("Please return to your other activities.", textAlign = TextAlign.Center, modifier = Modifier.padding(16.dp))
+                    Button(onClick = ::home) { Text("Return") }
                 }
             }
         }
