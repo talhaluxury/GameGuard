@@ -3,6 +3,7 @@ package com.gameguard
 import android.app.Application
 import android.content.*
 import androidx.room.*
+import androidx.room.Entity
 import java.util.concurrent.Executors
 
 /** Records are never deleted: unblocking only sets blocked=false. */
