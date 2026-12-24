@@ -8,7 +8,7 @@ if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google
 android {
     namespace = "com.gameguard"
     compileSdk = 35
-    defaultConfig { applicationId = "com.gameguard"; minSdk = 26; targetSdk = 35; versionCode = 6; versionName = "4.1" }
+    defaultConfig { applicationId = "com.gameguard"; minSdk = 26; targetSdk = 35; versionCode = 10; versionName = "5.2" }
     signingConfigs {
         getByName("debug") {
             storeFile = file("gameguard.p12")
@@ -25,6 +25,7 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.zxing:core:3.5.3")
     implementation("androidx.room:room-runtime:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))

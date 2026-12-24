@@ -25,6 +25,17 @@ fun Context.essential(): Set<String> {
     return set
 }
 
+fun deviceLabel() = "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}".trim()
+
+fun Context.launchableApps(): List<Pair<String, String>> {
+    val skip = essential()
+    return packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+        .map { it.activityInfo.applicationInfo }.distinctBy { it.packageName }
+        .filter { it.packageName !in skip }
+        .map { packageManager.getApplicationLabel(it).toString() to it.packageName }
+        .sortedBy { it.first.lowercase() }
+}
+
 @Suppress("DEPRECATION")
 fun ApplicationInfo.isGame() = category == ApplicationInfo.CATEGORY_GAME || flags and ApplicationInfo.FLAG_IS_GAME != 0
 

@@ -30,9 +30,8 @@ object Remote {
             else "Always"
         )
         if (left <= 0) data["unlockUntil"] = 0L else if (serverNow != null) data["unlockUntil"] = serverNow + left
-        data["games"] = p.blocked().mapNotNull {
-            runCatching { c.packageManager.getApplicationLabel(c.packageManager.getApplicationInfo(it, 0)).toString() }.getOrNull()
-        }.sorted()
+        val blockedSet = p.blocked()
+        data["apps"] = c.launchableApps().map { (name, pkg) -> mapOf("n" to name, "p" to pkg, "b" to (pkg in blockedSet)) }
         data["force"] = p.getBoolean("force", false)
         data["scheduleOn"] = p.getBoolean("schedule", false)
         data["start"] = p.getInt("start", 1260)
@@ -71,6 +70,12 @@ object Remote {
         val message = when (cmd.getString("type")) {
             "block" -> { e.putBoolean("enabled", true).putBoolean("force", true).remove("unlockEnd"); "All selected games blocked" }
             "unblock" -> { e.putBoolean("enabled", false).putBoolean("force", false).remove("unlockEnd"); "All selected games unblocked" }
+            "set" -> {
+                val pkgs = (cmd.get("pkgs") as? List<*>)?.filterIsInstance<String>()?.toSet()
+                if (pkgs != null) e.putStringSet("blocked", pkgs).apply { if (pkgs.isNotEmpty()) putBoolean("enabled", true) }
+                else ok = false
+                "Blocked app list updated"
+            }
             "schedule" -> {
                 val start = cmd.getLong("start")?.toInt()
                 val end = cmd.getLong("end")?.toInt()

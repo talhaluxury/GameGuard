@@ -9,8 +9,14 @@
   </queries>
   <application android:name=".GuardApp" android:label="Game Guard" android:icon="@android:drawable/ic_lock_lock" android:allowBackup="false"
       android:theme="@android:style/Theme.Material.Light.NoActionBar">
-    <activity android:name=".MainActivity" android:exported="true">
+    <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <category android:name="android.intent.category.BROWSABLE"/>
+        <data android:scheme="gameguard" android:host="pair"/>
+      </intent-filter>
     </activity>
     <activity android:name=".BlockActivity" android:label=" " android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" android:launchMode="singleTask"/>
     <receiver android:name=".Admin" android:exported="false" android:permission="android.permission.BIND_DEVICE_ADMIN">

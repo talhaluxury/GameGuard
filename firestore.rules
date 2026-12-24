@@ -6,6 +6,12 @@ service cloud.firestore {
       allow create: if request.auth != null && request.resource.data.owner == request.auth.uid
         && request.resource.data.created == request.time;
     }
+    match /discoverable/{pid} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == pid
+        && request.resource.data.keys().hasOnly(['name', 'created'])
+        && request.resource.data.created == request.time;
+    }
     match /devices/{pid} {
       allow read: if request.auth != null && (request.auth.uid == pid || resource.data.guardian == request.auth.uid);
       allow write: if request.auth != null && request.auth.uid == pid;
@@ -21,8 +27,8 @@ service cloud.firestore {
         }
         allow read: if isGuardian() || (request.auth != null && request.auth.uid == pid);
         allow create: if isGuardian()
-          && request.resource.data.keys().hasOnly(['type', 'minutes', 'status', 'at', 'start', 'end', 'days'])
-          && request.resource.data.type in ['block', 'unblock', 'unlock', 'schedule']
+          && request.resource.data.keys().hasOnly(['type', 'minutes', 'status', 'at', 'start', 'end', 'days', 'pkgs'])
+          && request.resource.data.type in ['block', 'unblock', 'unlock', 'schedule', 'set']
           && request.resource.data.minutes is int && request.resource.data.minutes >= 0 && request.resource.data.minutes <= 240
           && request.resource.data.status == 'Pending' && request.resource.data.at == request.time;
         allow update: if request.auth != null && request.auth.uid == pid

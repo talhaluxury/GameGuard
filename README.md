@@ -42,3 +42,19 @@ Republish firestore.rules. Update BOTH phones. One remote schedule (overnight su
 ## Uninstall protection (optional, Status tab)
 Turns on Android Device Admin: uninstalling then needs "Settings > Security > Device admin apps > Game Guard > Deactivate" first.
 This is friction, not a guarantee: deactivating needs no PIN of ours, only confirmation in system Settings. A determined user can still remove it.
+
+## V4.2
+Guardian can now see every app on the protected phone (not just already-selected ones) and tick individually which to block, via a new "set" remote command. Republish firestore.rules again.
+
+## V5: multiple protected phones
+One guardian phone can now pair with several protected phones (3-4 family phones). Remote tab shows a chip per paired
+phone; "+ Add phone" pairs another with its own code. "BLOCK ALL / UNBLOCK ALL on every phone" sends the command to
+all paired phones at once; everything else (schedule, per-app selection, temporary unlock) is set per phone, one at
+a time, by selecting its chip. No Firestore rules change was needed for this. NOT TESTED.
+
+## V5.2: one-tap connect
+The Remote > "+ Add phone" screen now lists every unpaired protected phone on this Firebase project by its device
+model name, fetched live from Firestore. Tapping one sends the pairing request immediately, no code or QR needed;
+the other phone still must tap Approve. The phone's name (its model) and that it is unpaired are visible to anyone
+with this app and an account on this project while unpaired; nothing more, and control still needs explicit Approve.
+Republish firestore.rules again (adds the "discoverable" collection). NOT TESTED.

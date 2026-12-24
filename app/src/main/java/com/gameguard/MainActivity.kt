@@ -54,11 +54,16 @@ fun GuardTheme(content: @Composable () -> Unit) = MaterialTheme(
 
 class MainActivity : ComponentActivity() {
     private val model: AppsModel by viewModels()
+    private fun readDeepLink(i: Intent) {
+        if (i.action != Intent.ACTION_VIEW) return
+        i.data?.getQueryParameter("code")?.uppercase()?.takeIf { it.length == 8 }?.let { PendingPair.code = it }
+    }
     private var unlocked by mutableStateOf(false)
     private var serviceOn by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        readDeepLink(intent)
         setContent {
             GuardTheme {
                 Box(Modifier.safeDrawingPadding().padding(16.dp)) {
@@ -90,6 +95,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        readDeepLink(intent)
     }
 
     override fun onResume() {
