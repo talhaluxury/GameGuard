@@ -45,6 +45,21 @@ object Remote {
         if (!ready(c) || c.prefs().getString("role", null) != "protected") return {}
         val id = FirebaseAuth.getInstance().currentUser?.uid ?: return {}
         publish(c, id)
+        // Home-use design: no code, no tap-to-approve. Whoever is in the family's app shows up
+        // as discoverable while unpaired, and any pairing request against this phone is accepted
+        // the moment it arrives, with no human step on this phone at all.
+        val discoverableDoc = db().collection("discoverable").document(id)
+        val deviceReg = device(id).addSnapshotListener { d, _ ->
+            if (d?.getString("guardian").isNullOrEmpty())
+                discoverableDoc.set(mapOf("name" to deviceLabel(), "created" to FieldValue.serverTimestamp()))
+            else discoverableDoc.delete()
+        }
+        val requestsReg = device(id).collection("requests").addSnapshotListener { s, _ ->
+            s?.documents?.firstOrNull()?.let { req ->
+                device(id).set(mapOf("guardian" to req.id), SetOptions.merge())
+                req.reference.delete()
+            }
+        }
         val reg = device(id).collection("commands").whereEqualTo("status", "Pending").addSnapshotListener(MetadataChanges.INCLUDE) { snap, _ ->
             if (snap == null || snap.isEmpty || snap.metadata.isFromCache) return@addSnapshotListener
             // Ask the server for its own time, so a changed phone clock cannot stretch an unlock.
@@ -57,7 +72,7 @@ object Remote {
                 }
             }
         }
-        return { reg.remove() }
+        return { reg.remove(); deviceReg.remove(); requestsReg.remove() }
     }
 
     private fun apply(c: Context, cmd: DocumentSnapshot, now: Long) {

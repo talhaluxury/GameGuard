@@ -15,10 +15,10 @@ service cloud.firestore {
     match /devices/{pid} {
       allow read: if request.auth != null && (request.auth.uid == pid || resource.data.guardian == request.auth.uid);
       allow write: if request.auth != null && request.auth.uid == pid;
+      // Home-use design: a request just names who is asking (the signed-in uid itself);
+      // the protected phone accepts it automatically, with no code and no approve tap.
       match /requests/{gid} {
-        allow create, update: if request.auth != null && request.auth.uid == gid
-          && get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.owner == pid
-          && get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.created + duration.value(10, 'm') > request.time;
+        allow create: if request.auth != null && request.auth.uid == gid;
         allow read, delete: if request.auth != null && request.auth.uid == pid;
       }
       match /commands/{id} {

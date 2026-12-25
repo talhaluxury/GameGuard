@@ -1,24 +1,19 @@
 package com.gameguard
 
-import android.Manifest
-import android.os.Build
 import android.app.TimePickerDialog
 import androidx.compose.foundation.horizontalScroll
 import kotlinx.coroutines.delay
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.google.firebase.firestore.*
-import java.security.SecureRandom
 
 @Composable
 fun RemoteScreen() {
@@ -67,52 +62,21 @@ fun RemoteScreen() {
 @Composable
 private fun Protected(uid: String) {
     val context = LocalContext.current
-    var code by remember { mutableStateOf("") }
     var guardian by remember { mutableStateOf("") }
-    LaunchedEffect(guardian) {
-        val doc = Remote.db().collection("discoverable").document(uid)
-        if (guardian.isEmpty()) doc.set(mapOf("name" to deviceLabel(), "created" to FieldValue.serverTimestamp()))
-        else doc.delete()
-    }
-    var requests by remember { mutableStateOf(listOf<String>()) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    // Pairing itself (becoming discoverable, and accepting the first request that arrives) now runs
+    // in the background via Remote.listen(), driven by the Accessibility service, so it works even
+    // with this screen, or the whole app, closed. This screen only shows the current status.
     DisposableEffect(uid) {
         Remote.publish(context, uid)
         val a = Remote.device(uid).addSnapshotListener { d, _ -> guardian = d?.getString("guardian").orEmpty() }
-        val b = Remote.device(uid).collection("requests").addSnapshotListener { s, _ -> requests = s?.documents?.map { it.id }.orEmpty() }
-        onDispose { a.remove(); b.remove() }
+        onDispose { a.remove() }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(8.dp)) {
         Text("Protected phone", style = MaterialTheme.typography.headlineSmall)
         Text("This phone's ID ends in …${uid.takeLast(6)}.")
         if (guardian.isEmpty()) {
-            Button({
-                val abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-                val random = SecureRandom()
-                code = (1..8).map { abc[random.nextInt(abc.length)] }.joinToString("")
-                Remote.db().collection("codes").document(code)
-                    .set(mapOf("owner" to uid, "created" to FieldValue.serverTimestamp()))
-                    .addOnFailureListener { code = "Failed: check internet and Firestore rules" }
-            }) { Text("Show pairing code") }
-            if (code.isNotEmpty() && !code.startsWith("Failed")) {
-                Text("$code (valid for 10 minutes)", style = MaterialTheme.typography.headlineMedium)
-                val qr = remember(code) { qrBitmap("gameguard://pair?code=$code") }
-                Image(qr, "Pairing QR code", Modifier.size(220.dp))
-                Text("Scan this with the guardian phone's camera, or just tap this phone's name on the Guardian phone's Remote tab.")
-            } else if (code.isNotEmpty()) Text(code)
-            requests.forEach { id ->
-                Text("Guardian …${id.takeLast(6)} asks to block, unblock and unlock games on this phone.")
-                Row {
-                    Button({
-                        if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        Remote.device(uid).set(mapOf("guardian" to id), SetOptions.merge())
-                        Remote.device(uid).collection("requests").document(id).delete()
-                    }) { Text("Approve") }
-                    TextButton({ Remote.device(uid).collection("requests").document(id).delete() }) { Text("Reject") }
-                }
-            }
+            Text("Waiting to be paired. Make sure Accessibility is on, then on the Guardian phone's Remote tab tap \"+ Add phone\" and tap this phone's name — no code, no approval needed here.")
         } else {
-            LaunchedEffect(Unit) { Remote.db().collection("discoverable").document(uid).delete() }
             Text("⚠️ This phone is remotely managed by guardian …${guardian.takeLast(6)}.")
             OutlinedButton({ Remote.device(uid).set(mapOf("guardian" to ""), SetOptions.merge()) }) { Text("Remove guardian") }
             Text("Keep Accessibility on to receive commands.")
@@ -155,7 +119,7 @@ private fun Guardian() {
                 children = children + owner
                 p.edit().putStringSet("children", children.toSet()).apply()
                 selected = owner; pairing = false; code = ""
-                message = "Ask for approval on that phone, then open it and press Refresh"
+                message = "Paired ✅"
             }
         }.addOnFailureListener { busy = false; message = "Code invalid or expired" }
     }
@@ -164,7 +128,7 @@ private fun Guardian() {
             val updated = children + pid
             children = updated
             p.edit().putStringSet("children", updated.toSet()).apply()
-            message = "Ask for approval on that phone, then open it and press Refresh"
+            message = "Connecting…"
             onDone(updated)
         }.addOnFailureListener { message = "Could not send request: ${it.message}" }
     }
@@ -250,11 +214,14 @@ private fun DeviceDashboard(child: String, onForget: (String) -> Unit) {
     val now by produceState(System.currentTimeMillis(), child) { while (true) { delay(15000); value = System.currentTimeMillis() } }
 
     DisposableEffect(child, refresh) {
-        val a = Remote.device(child).addSnapshotListener { d, e -> state = d; if (e != null) message = "Waiting for approval, or access removed. Press Refresh." }
+        val a = Remote.device(child).addSnapshotListener { d, e -> state = d; if (e != null) message = "Waiting for approval, or access removed. Press Refresh."
+            else if (message.startsWith("Waiting")) message = "" }
         val b = Remote.device(child).collection("commands").orderBy("at", Query.Direction.DESCENDING).limit(10)
             .addSnapshotListener { s, _ -> log = s?.documents.orEmpty() }
         onDispose { a.remove(); b.remove() }
     }
+    // The first read can arrive before the other phone has saved the guardian, so try again.
+    LaunchedEffect(message, refresh) { if (message.startsWith("Waiting")) { delay(3000); refresh++ } }
     LaunchedEffect(state) {
         val d = state ?: return@LaunchedEffect
         if (!scheduleLoaded && d.getLong("start") != null) {
