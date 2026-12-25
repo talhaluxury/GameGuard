@@ -177,8 +177,12 @@ private fun DiscoverList(children: List<String>, message: (String) -> Unit, onPi
         }
         onDispose { reg.remove() }
     }
-    if (list.isEmpty()) Text("No unpaired phones found yet on this account. Make sure the other phone is open on its Remote tab.")
-    else list.forEach { (pid, name) ->
+    if (list.isEmpty()) Text("Waiting for the other phone… make sure Accessibility (or the fallback engine) is on there.")
+    else if (list.size == 1) {
+        // Only one phone is waiting to be paired: one button is enough, no name to pick from a list.
+        val (pid, name) = list.first()
+        Button({ onPick(pid, myUid) }, Modifier.fillMaxWidth().height(56.dp)) { Text("Pair with $name") }
+    } else list.forEach { (pid, name) ->
         ElevatedCard(onClick = { onPick(pid, myUid) }, Modifier.fillMaxWidth()) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("📱", Modifier.padding(end = 12.dp))
